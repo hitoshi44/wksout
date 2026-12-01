@@ -1,0 +1,55 @@
+{% set tagName = "my-tag" %}
+{% if notification.group == "GROUP_NEW_VULNERABILITIES_SUMMARY" %}
+{% set crit = subject.overview.newVulnerabilitiesCountBySeverityMap["CRITICAL"] | default(0) %}
+{% set high = subject.overview.newVulnerabilitiesCountBySeverityMap["HIGH"] | default(0) %}
+{
+  "text": "[{{ tagName | escape(strategy="json") }}] Critical {{ crit }} / High {{ high }}",
+  "blocks": [
+    {
+      "type": "header",
+      "text": {
+        "type": "plain_text",
+        "text": "New Vulnerabilities Summary ({{ tagName | escape(strategy="json") }})"
+      }
+    },
+    {
+      "type": "section",
+      "fields": [
+        {
+          "type": "mrkdwn",
+          "text": "*Critical*\n{{ crit }}"
+        },
+        {
+          "type": "mrkdwn",
+          "text": "*High*\n{{ high }}"
+        }
+      ]
+    }{% if crit > 0 or high > 0 %},
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "{% for entry in subject.projectSummariesList %}{% set pc = entry.newVulnerabilitiesCountBySeverityMap["CRITICAL"] | default(0) %}{% set ph = entry.newVulnerabilitiesCountBySeverityMap["HIGH"] | default(0) %}{% if pc > 0 or ph > 0 %}• <{{ baseUrl }}/projects/{{ entry.project.uuid | escape(strategy="json") }}|{{ entry.project.name | escape(strategy="json") }}{% if entry.project.version is not empty %} {{ entry.project.version | escape(strategy="json") }}{% endif %}>  Critical {{ pc }} / High {{ ph }}\n{% endif %}{% endfor %}"
+      }
+    }{% endif %}{% if baseUrl is not empty %},
+    {
+      "type": "actions",
+      "elements": [
+        {
+          "type": "button",
+          "text": {
+            "type": "plain_text",
+            "text": "View Projects"
+          },
+          "action_id": "actionId-1",
+          "url": "{{ baseUrl }}/projects?tags_all={{ tagName | escape(strategy="url_param") }}"
+        }
+      ]
+    }{% endif %}
+  ]
+}
+{% else %}
+{
+  "text": "{{ notification.title | escape(strategy="json") }}"
+}
+{% endif %}
